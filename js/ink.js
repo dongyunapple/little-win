@@ -241,46 +241,80 @@ function dragPhoto(e) {
 const swallow = (e) => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); };
 const plain = (t) => t.closest?.("#look, .aa, #tailHit, .dhead");
 let air = null;                                            // a pen's side button, pressed while the pen hovers
-// Chrome keeps a touch made with the side button down for itself: it selects text from there to the pen, and tells the
-// page nothing else. So while the button is down a sheet of invisible text lies over the book, and where the selection
-// reaches is where the pen is. It must stay until the pen lifts, since Chrome only moves its end.
-const grid = $("grid");
-let gone = 0, idle = 0, hover = null, base = null, off = null;
-function spread() {
-  clearTimeout(gone); base = off = null;
-  if (book.state !== "open" || ui.modal) return;
-  const key = stage.w + "x" + stage.h;
-  if (grid.dataset.at !== key) { grid.dataset.at = key; grid.textContent = "+".repeat(Math.ceil(stage.w / 4.5) * Math.ceil(stage.h / 8)); }
-  grid.hidden = false;
+// Chrome on Android keeps a touch made with the side button down for itself: it selects text from there to the pen and
+// tells the page nothing else, and on some tablets it never mentions a pen in the air either. So a sheet of invisible
+// letters always lies ready over the open pages, and where a selection in it reaches is where the pen is rubbing.
+// Any touch the page does hear of (a finger, or the pen writing) gets the sheet out of its way first.
+const grid = $("grid"), CELL = 6, android = /Android/i.test(navigator.userAgent);
+let armTimer = 0, gone = 0, idle = 0, hover = null, base = null, off = null, trail = null, hinted = 0;
+const inGrid = (n) => n && grid.contains(n);
+function disarm() { clearTimeout(armTimer); grid.classList.remove("armed"); }
+function arm(ms = 0) {
+  clearTimeout(armTimer);
+  armTimer = setTimeout(() => {
+    if (book.state !== "open" || ui.modal || turning() || S || !$("look").hidden) return disarm();
+    const g = geometry(), x = Math.max(0, g.left.x), R = Math.min(stage.w, g.right.x + g.right.w), y = Math.max(0, g.left.y + 0.063 * g.W), B = Math.min(stage.h, g.left.y + g.left.h);
+    if (R - x < 20 || B - y < 20) return disarm();
+    Object.assign(grid.style, { left: x - g.oL + "px", top: y - g.oT + "px", width: R - x + "px", height: B - y + "px" });
+    const cols = Math.ceil((R - x) / CELL) + 8, lines = Math.ceil((B - y) / CELL) + 1;
+    if (!(+grid.dataset.cols >= cols && grid.children.length >= lines)) {
+      grid.dataset.cols = cols;
+      grid.replaceChildren(...Array.from({ length: lines }, () => { const d = document.createElement("div"); d.textContent = "\u5341".repeat(cols); return d; }));
+    }
+    grid.classList.add("armed");
+  }, ms);
 }
-function clear() { const s = getSelection(); if (s.rangeCount && s.anchorNode === grid.firstChild) s.removeAllRanges(); }
-function gather() { clearTimeout(gone); clearTimeout(idle); if (S?.sel) finish(); clear(); grid.hidden = true; base = trail = null; }
+new MutationObserver(() => arm(80)).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+addEventListener("resize", () => arm(200));
+// What lies under the sheet is what was touched.
+addEventListener("pointerdown", (e) => {
+  if (e.pointerType === "touch" || e.pressure) endSelection();
+  if (inGrid(e.target)) { const real = document.elementsFromPoint(e.clientX, e.clientY).find((n) => !inGrid(n)) || $("desk"); Object.defineProperty(e, "target", { value: real }); }
+  disarm();
+  if (e.pointerType === "touch") arm(900);                // a resting palm must not keep the sheet away; by then a long press has passed
+}, true);
+for (const t of ["pointerup", "pointercancel"]) addEventListener(t, () => arm(60), true);
 function lapse() { if (S) gone = setTimeout(lapse, 4000); else squeeze(false, true); }
-function caret(node, i) {
-  const r = document.createRange(), n = Math.min(i, node.length - 1); r.setStart(node, n); r.setEnd(node, n + 1);
-  const b = r.getBoundingClientRect(); return { x: b.left, y: b.top + b.height / 2 };
+function endSelection() {
+  clearTimeout(idle); clearTimeout(gone);
+  const s = getSelection(), ours = s.rangeCount && inGrid(s.anchorNode), was = base;
+  if (S?.sel) finish();
+  base = trail = null;
+  if (ours) s.removeAllRanges();
+  if (was) { squeeze(false, true); arm(30); }
+}
+function caret(node, i) {                                  // where a letter of the sheet stands on the screen
+  if (node.nodeType !== 3) return null;
+  const r = document.createRange(), last = i >= node.length, n = Math.min(i, node.length - 1); r.setStart(node, n); r.setEnd(node, n + 1);
+  const b = r.getBoundingClientRect(), p = { x: last ? b.right : b.left, y: b.top + b.height / 2 }, near = trail || base;
+  return near && (i === 0 || last) && Math.abs(p.x - near.x) > 80 ? null : p;      // it slipped round the end of a line
 }
 document.addEventListener("selectionchange", () => {
-  const s = getSelection(), t = grid.firstChild;
-  if (!held || grid.hidden || !s.rangeCount || s.anchorNode !== t || s.focusNode !== t || (S && !S.sel)) return;
-  const a = caret(t, s.anchorOffset), f = caret(t, s.focusOffset), gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
-  if (!base) {                                             // it starts where the pen was last seen hovering; a framed page may be told it shifted
-    base = hover && gap(f, hover) < gap(a, hover) ? f : a;
-    off = hover && gap(base, hover) > 40 ? { x: hover.x - base.x, y: hover.y - base.y } : { x: 0, y: 0 };
+  const s = getSelection();
+  if (!s.rangeCount || !inGrid(s.anchorNode) || !inGrid(s.focusNode) || (S && !S.sel) || ui.modal) return;
+  const a = caret(s.anchorNode, s.anchorOffset), f = caret(s.focusNode, s.focusOffset), gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+  if (!a && !f) return;
+  const now = performance.now();
+  if (!base) {                                             // it starts where the pen was last seen in the air, if it was; a framed page may be told it shifted
+    const h = hover && now - hover.t < 1500 ? hover : null;
+    base = !a || (f && h && gap(f, h) < gap(a, h)) ? f : a;
+    off = h && window !== top && gap(base, h) > 40 ? { x: h.x - base.x, y: h.y - base.y } : { x: 0, y: 0 };
   }
-  const end = gap(a, base) > gap(f, base) ? a : f;
-  if (gap(end, trail || base) > (trail ? 300 : 120)) return;  // a whole word or line got picked: not where the pen is
-  const ev = (p) => ({ type: "select", pointerId: -5, pointerType: "pen", button: 0, buttons: 2, pressure: 0.5, timeStamp: performance.now(), clientX: p.x + off.x, clientY: p.y + off.y });
-  penAt = performance.now(); clearTimeout(gone); gone = setTimeout(lapse, 4000); clearTimeout(idle); idle = setTimeout(() => { if (S?.sel) finish(); }, 1200);
-  if (!S) { const e = ev(S0()), at = sideAt(e.clientX, e.clientY); if (!at?.day) return; begin(e, at, true); S.sel = S.byButton = true; }
+  penAt = now; clearTimeout(gone); clearTimeout(idle); idle = setTimeout(endSelection, 900);
+  const end = !a ? f : !f ? a : gap(a, base) > gap(f, base) ? a : f, far = gap(end, trail || base);
+  if (far > (trail ? 300 : 120) || (!trail && far < 3)) return;    // a whole word got picked, or the pen has only landed
+  const ev = (p) => ({ type: "select", pointerId: -5, pointerType: "pen", button: 0, buttons: 2, pressure: 0.5, timeStamp: now, clientX: p.x + off.x, clientY: p.y + off.y });
+  if (!S) {
+    const e = ev(trail || base), at = sideAt(e.clientX, e.clientY);
+    if (!at?.day) return;
+    squeeze(true); begin(e, at, true); S.sel = S.byButton = true;
+  }
   trail = end; rubAt(spot(ev(end)));
-  function S0() { const p = trail || base; return p; }
 });
-let trail = null;
 let heldAt = 0, freed = -1e9, grace = 80;
 function squeeze(on, used) {
   if (held === on) return;
-  const now = performance.now(); held = on; if (on) spread(); else gather();
+  const now = performance.now(); held = on;
   if (on) { if (now - heldAt > 1500) say("지우개", 900); heldAt = now; if (!toolsOpen()) showTools(true); }
   else {
     if (!used) { freed = now; grace = 80; }
@@ -336,10 +370,9 @@ desk.addEventListener("pointerdown", (e) => {
   if (touch && near()) { gesture("slide"); G.target = e.target; swallow(e); }
 }, true);
 desk.addEventListener("pointermove", (e) => {
-  if (e.pointerType === "pen" && !e.pressure) { hover = { x: e.clientX, y: e.clientY }; if (held) { clear(); base = trail = null; } }
+  if (e.pointerType === "pen" && !e.pressure) { hover = { x: e.clientX, y: e.clientY, t: performance.now() }; if (base) endSelection(); }
   if (e.pointerType === "pen") {
     penAt = performance.now();
-    if (S?.sel) finish();
     if (held && !air && !S && !e.pressure && !e.buttons) squeeze(false, true);
     if (!S && !air && !e.pressure && (e.buttons & 35) && book.state === "open" && !ui.modal) { air = { id: e.pointerId, used: false }; squeeze(true); }
     if (air) {                                             // held in the air and then put down: rub while it is held
@@ -373,17 +406,26 @@ function up(e) {
 }
 addEventListener("pointerout", (e) => { if (e.pointerType === "pen" && !e.relatedTarget && !S && held) { air = null; clearTimeout(gone); gone = setTimeout(lapse, 4000); } }, true);   // out of reach, or just about to touch, which the browser may never tell us: wait and see
 desk.addEventListener("pointerup", up, true); desk.addEventListener("pointercancel", up, true);
-addEventListener("contextmenu", (e) => { if (performance.now() - penAt < 1500 && !e.target.closest?.("textarea, input")) e.preventDefault(); }, true);
+addEventListener("contextmenu", (e) => {
+  if (e.target.closest?.("textarea, input")) return;
+  const now = performance.now();
+  if (android || now - penAt < 1500) e.preventDefault();
+  if (!android) return;
+  e.stopPropagation();                                     // here it is never a right-click, but the pen's button, or the end of a selection
+  if (e.pointerType === "touch") return;
+  if (base) return endSelection();
+  if (book.state === "open" && !ui.modal && !held && now - hinted > 4000) { hinted = now; say("버튼을 누른 채 문지르면 지워져요", 1600); }
+}, true);
 // A pressed side button also means "select text" to the browser, which would take the pen away from us.
 desk.addEventListener("touchstart", (e) => { if ((S?.type === "pen" || held) && e.cancelable) e.preventDefault(); }, { capture: true, passive: false });
-addEventListener("selectstart", (e) => { if ((S || held) && e.target !== grid && e.target.parentNode !== grid && !e.target.closest?.("textarea, input")) e.preventDefault(); }, true);
+addEventListener("selectstart", (e) => { if ((S || held) && !inGrid(e.target) && !e.target.closest?.("textarea, input")) e.preventDefault(); }, true);
 if (location.hash === "#pen") {                            // open the page with #pen to see what this pen reports
-  const box = document.createElement("pre"), log = [];
+  const box = document.createElement("pre"), log = [{ line: navigator.userAgent.match(/Android [\d.]+|Chrome\/\d+|SamsungBrowser\/\d+/g)?.join(" ") || "?", n: 1 }];
   box.style.cssText = "position:fixed;right:8px;top:8px;z-index:99;margin:0;padding:8px;background:#000c;color:#fff;font:12px/1.35 monospace;pointer-events:none"; document.body.append(box);
-  document.addEventListener("selectionchange", () => { const s = getSelection(); if (s.rangeCount) { log.push({ line: `select ${s.anchorNode === grid.firstChild} ${s.anchorOffset}-${s.focusOffset}`, n: 1 }); if (log.length > 24) log.shift(); } });
+  document.addEventListener("selectionchange", () => { const s = getSelection(); if (s.rangeCount) { log.push({ line: `select ${!!inGrid(s.anchorNode)} ${s.anchorOffset}-${s.focusOffset}${S?.sel ? " RUB" : ""}`, n: 1 }); if (log.length > 24) log.shift(); } });
   for (const t of ["pointerdown", "pointermove", "pointerup", "pointercancel", "pointerout", "touchstart", "contextmenu"]) addEventListener(t, (e) => {
     if (e.pointerType === "touch") return;
-    const line = `${t} ${e.pointerType || ""} b${e.button} bs${e.buttons} p${e.pressure > 0 ? 1 : 0}${held ? " held" : ""}${S ? (S.rub ? " RUB" : " INK") : ""}`, last = log[log.length - 1];
+    const line = `${grid.classList.contains("armed") ? "+" : "-"} ${t} ${e.pointerType || ""} b${e.button} bs${e.buttons} p${e.pressure > 0 ? 1 : 0}${held ? " held" : ""}${S ? (S.rub ? " RUB" : " INK") : ""}`, last = log[log.length - 1];
     if (last?.line === line) last.n++; else log.push({ line, n: 1 }); if (log.length > 24) log.shift();
     box.textContent = log.map((l) => l.line + (l.n > 1 ? " x" + l.n : "")).join("\n");
   }, true);
