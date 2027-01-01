@@ -461,7 +461,8 @@ body.inking .glass { -webkit-backdrop-filter: none; backdrop-filter: none; backg
 .dhead, .page.right .dhead { gap: calc(var(--u) * .6); } .dhead b { font-size: calc(var(--u) * 3); }
 .dhead .when { display: grid; line-height: 1.15; } .dhead .when span { font-size: calc(var(--u) * 1.6); } .dhead .when small { font-size: calc(var(--u) * 1.3); }
 .page.today .dhead small { font-weight: 700; opacity: 1; }
-#flat > #grid { position: absolute; inset: auto; z-index: 6; overflow: hidden; visibility: hidden; pointer-events: none; color: transparent; font: 6px/6px monospace; white-space: pre; touch-action: none; cursor: default;
+#flat > #grid { position: absolute; inset: auto; z-index: 6; overflow: hidden; visibility: hidden; pointer-events: none; color: transparent; font: 6px/6px monospace; letter-spacing: 2.4px; white-space: pre; opacity: 0;   /* never painted, so Android has nothing to hang its blue handles on */
+  touch-action: none; cursor: default;
   -webkit-text-size-adjust: none; text-size-adjust: none; -webkit-touch-callout: none; contain: strict; }
 #flat > #grid.armed { visibility: visible; pointer-events: auto; } #grid.armed, #grid.armed > div { -webkit-user-select: text; user-select: text; } #grid > div { height: 6px; }
 #grid::selection, #grid *::selection { background: transparent; color: transparent; }

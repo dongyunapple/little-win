@@ -259,7 +259,8 @@ function arm(ms = 0) {
     const cols = Math.ceil((R - x) / CELL) + 8, lines = Math.ceil((B - y) / CELL) + 1;
     if (!(+grid.dataset.cols >= cols && grid.children.length >= lines)) {
       grid.dataset.cols = cols;
-      grid.replaceChildren(...Array.from({ length: lines }, () => { const d = document.createElement("div"); d.textContent = "\u5341".repeat(cols); return d; }));
+      grid.replaceChildren(...Array.from({ length: lines }, () => { const d = document.createElement("div"); d.textContent = "+".repeat(cols);   // a sign and not a letter, or Chrome offers to search the web for it
+        return d; }));
     }
     grid.classList.add("armed");
   }, ms);
@@ -300,7 +301,7 @@ document.addEventListener("selectionchange", () => {
     base = !a || (f && h && gap(f, h) < gap(a, h)) ? f : a;
     off = h && window !== top && gap(base, h) > 40 ? { x: h.x - base.x, y: h.y - base.y } : { x: 0, y: 0 };
   }
-  penAt = now; clearTimeout(gone); clearTimeout(idle); idle = setTimeout(endSelection, 900);
+  penAt = now; clearTimeout(gone); clearTimeout(idle); idle = setTimeout(endSelection, 600);
   const end = !a ? f : !f ? a : gap(a, base) > gap(f, base) ? a : f, far = gap(end, trail || base);
   if (far > (trail ? 300 : 120) || (!trail && far < 3)) return;    // a whole word got picked, or the pen has only landed
   const ev = (p) => ({ type: "select", pointerId: -5, pointerType: "pen", button: 0, buttons: 2, pressure: 0.5, timeStamp: now, clientX: p.x + off.x, clientY: p.y + off.y });
