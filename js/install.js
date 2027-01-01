@@ -23,5 +23,10 @@ export function initInstall() {
     acc.querySelector("span").textContent = a.state === "off" ? "Google로 로그인" : { saved: "저장됨", busy: "저장 중", offline: "오프라인", error: "저장 대기" }[a.state];
     if (a.why && a.why !== old) say(a.why, 6000); old = a.why;
   });
-  if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    const sw = navigator.serviceWorker, had = !!sw.controller;
+    sw.register("sw.js", { updateViaCache: "none" }).then((r) => document.addEventListener("visibilitychange", () => { if (!document.hidden) r.update().catch(() => {}); })).catch(() => {});
+    // A new version is taken up at once while the book is shut; an open book is left alone until next time.
+    sw.addEventListener("controllerchange", () => { if (had && document.body.classList.contains("is-shut")) location.reload(); });
+  }
 }

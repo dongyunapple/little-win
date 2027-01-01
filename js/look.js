@@ -1,6 +1,6 @@
 // Look settings, written on the page: a small "Aa" in the top corner of the right page (or right-click)
 // opens a slip of paper with the cover colour, the page ruling, the writing, and backing up.
-import { $, prefs, ui } from "./util.js";
+import { $, prefs, ui, VERSION } from "./util.js";
 import { book, loadArt } from "./book.js";
 import { placePages } from "./pages.js";
 import { whenIdle } from "./turn.js";
@@ -122,7 +122,7 @@ async function build() {
   };
   status = make("div", "lstatus", api.where());
   panel.replaceChildren(row("이름", [nm]), row("표지", cs, "mid"), row("속지", rs), row("글씨", fs, "fonts"),
-                        row("계정", acct, "sect"), row("기록", keep, "first"), status);
+                        row("계정", acct, "sect"), row("기록", keep, "first"), status, make("div", "lver", VERSION));
   mark();
 }
 
