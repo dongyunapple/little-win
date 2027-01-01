@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Little Wins 일기장</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121724">
+<meta name="description" content="하루에 한 페이지씩, 펜으로 쓰는 일기장">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body class="is-shut">
+<div id="desk">
+  <div id="dim"></div>
+  <div id="hint" class="hit" role="status"></div>
+  <div id="book" class="hit" tabindex="0" role="button" aria-label="일기장 열기"><div id="lift"></div></div>
+  <div id="stamp" class="stamp"></div>
+  <div id="flat">
+    <div id="base"><div id="slotR" class="pslot right"></div></div>
+    <div id="tailPlain"></div>
+    <div id="tailOpen"></div>
+    <div id="tailHit" role="button" aria-label="최근 페이지로"></div>
+    <div id="ribR"></div>
+    <div id="tailShut"></div>
+    <div id="leaf"><div id="front"><div id="stampFlat" class="stamp"></div></div><div id="back"><div id="slotL" class="pslot left"></div></div></div>
+    <div id="pre"></div>
+    <div id="turn">
+      <div id="tCur"><div id="tCurPaper" class="paper"></div></div>
+      <div id="tRib"><div id="tRibG"></div></div>
+      <div id="tCast"><div id="tCastG"></div></div>
+      <div id="tDrop"><div id="tFlap"><div id="tFlapPaper" class="paper"></div></div></div>
+      <div id="tCurl"><div id="tCurlG"></div></div>
+    </div>
+    <div id="look" hidden></div>
+  </div>
+  <div id="grid" aria-hidden="true" hidden></div>
+</div>
+<nav id="dock" class="hit glass" aria-label="일기 도구">
+  <button type="button" data-way="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h10v17l-5-4-5 4z"/></svg><span>오늘</span></button>
+  <button type="button" data-way="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>캘린더</span></button>
+  <button type="button" data-way="find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20.5 20.5"/></svg><span>찾기</span></button>
+  <button type="button" data-way="ink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.6L16.4 4.2a1.9 1.9 0 0 1 2.7 0l.7.7a1.9 1.9 0 0 1 0 2.7L8.6 18.8 4 20zM14.5 6.1l3.4 3.4"/></svg><span>손글씨</span></button>
+  <button type="button" data-way="text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></svg><span>글</span></button>
+  <button type="button" data-way="pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3.5 2.5L16 12l4.5 4"/></svg><span>사진</span></button>
+  <button type="button" data-way="whole"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg><span>전체 보기</span></button>
+</nav>
+<div id="cal" class="hit" hidden>
+  <div id="cDim"></div>
+  <div id="cCard" role="dialog" aria-label="캘린더">
+    <section id="cMonth">
+      <header><h2 id="cTitle"></h2><button id="cToday" type="button">오늘</button><button id="cPrev" type="button" aria-label="이전 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5l-7 7 7 7"/></svg></button><button id="cNext" type="button" aria-label="다음 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5l7 7-7 7"/></svg></button><button id="cClose" type="button">닫기</button></header>
+      <div id="cWeek"></div>
+      <div id="cView"><div id="cTrack"></div></div>
+    </section>
+  </div>
+</div>
+<div id="find" class="hit" hidden>
+  <div id="fPage" role="dialog" aria-label="찾기">
+    <header><label id="fBox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20.5 20.5"/></svg><input id="fQ" type="search" enterkeyhint="search" placeholder="글, 사진 메모, 날짜로 찾기" autocomplete="off" aria-label="찾을 말"></label>
+      <div id="fTabs"><button type="button" data-kind="all">전체</button><button type="button" data-kind="pic">사진</button><button type="button" data-kind="ink">손글씨</button><button type="button" data-kind="text">글</button></div>
+      <span id="fCount"></span><button id="fClose" type="button">닫기</button></header>
+    <div id="fList"></div>
+  </div>
+</div>
+<div id="aside" class="hit"><button type="button" id="aInstall" class="glass" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg><span>앱으로 설치</span></button><button type="button" id="aAccount" class="glass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5h10a4 4 0 0 0 .6-8A6 6 0 0 0 6.2 9.7 4.5 4.5 0 0 0 7 18.5z"/></svg><span>Google로 로그인</span></button></div>
+<canvas id="inkLive" aria-hidden="true"></canvas><canvas id="inkTip" aria-hidden="true"></canvas>
+<nav id="tools" class="glass" aria-label="펜 도구">
+    <div class="iset" id="iAdd"><button type="button" aria-label="사진" data-way="pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3.5 2.5L16 12l4.5 4"/></svg></button><button type="button" aria-label="글" data-way="text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></svg></button></div>
+    <div class="iset"><button type="button" data-tool="pen" aria-label="펜"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.6L16.4 4.2a1.9 1.9 0 0 1 2.7 0l.7.7a1.9 1.9 0 0 1 0 2.7L8.6 18.8 4 20zM14.5 6.1l3.4 3.4"/></svg></button><button type="button" data-tool="hi" aria-label="형광펜"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14l-3.5 3.5V20H11l1.5-2.5M9 14l7-9.5 4 3-7.5 10L9 14z"/></svg></button><button type="button" data-tool="rub" aria-label="지우개"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 19.5L4 15a1.8 1.8 0 0 1 0-2.5L12 4.5a1.8 1.8 0 0 1 2.5 0l5 5a1.8 1.8 0 0 1 0 2.5L12 19.5H8.5zM8 8.5l7.5 7.5M12 19.5h8"/></svg></button><button type="button" id="iFinger" aria-label="손가락으로 쓰기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12V5.2a1.6 1.6 0 0 1 3.2 0V11l4.9 1.1a2 2 0 0 1 1.6 2.2l-.6 3.6A3.2 3.2 0 0 1 15 20.5h-2.6c-1 0-2-.5-2.6-1.3L6 14.4a1.5 1.5 0 0 1 2.2-2L9 13"/></svg></button></div>
+    <div class="iset" id="iColors"></div>
+    <div class="iset" id="iWidths"></div>
+    <div class="iset"><button type="button" id="iUndo" aria-label="되돌리기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button><button type="button" id="iRedo" aria-label="다시 하기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 5l4 4-4 4M20 9H10a5.5 5.5 0 0 0 0 11h3"/></svg></button></div>
+  <button type="button" id="iClose">닫기</button>
+</nav>
+<div id="edit" hidden><textarea id="eField" aria-label="일기 쓰기" spellcheck="false"></textarea><button id="eDone" type="button">완료</button></div>
+<div id="tip" role="status"></div>
+<div id="fx"></div>
+<div id="zoom" class="hit" hidden>
+  <div id="zDim"></div>
+  <div id="zCard"><img id="zImg" alt="" draggable="false"><div id="zInk"></div></div>
+  <div id="zNote">
+    <textarea id="zField" rows="2" maxlength="280" placeholder="메모 남기기" aria-label="메모"></textarea>
+    <div id="zBar"><input id="zDate" type="date" aria-label="날짜"><span id="zCount"></span><button id="zDel" type="button">찢어내기</button><span id="zSure" hidden>지울까요? <button id="zYes" type="button">네</button> <button id="zNo" type="button">아니요</button></span><button id="zDone" type="button">완료</button></div>
+  </div>
+</div>
+<div id="hello" class="hit" hidden>
+  <div id="hTitle">안녕.</div>
+  <p>하루에 한 페이지씩 쓰는 일기장이에요. 펜으로 바로 쓰고, 톡 눌러 글을 쓰고, 사진도 붙여 보세요.</p>
+  <label class="hrow"><span>이름</span><input id="hName" maxlength="28" placeholder="little wins" autocomplete="off" spellcheck="false"></label>
+  <div class="hrow"><span>표지</span><div id="hCovers" class="hopts"></div></div>
+  <div class="hrow"><span>글씨</span><div id="hFonts" class="lfonts"></div></div>
+  <p id="hWhere">일기는 이 기기에 저장돼요. 오른쪽 위에서 Google로 로그인하면 계정에도 저장돼서, 기기를 바꿔도 남아요.</p>
+  <div id="hGo"><button id="hMain" type="button">일기장 열기</button></div>
+</div>
+<input id="pick" type="file" accept=".json,application/json" hidden>
+<input id="pics" type="file" accept="image/*" multiple hidden>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
